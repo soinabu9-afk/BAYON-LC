@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="ru" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bayon CRM | Маркази омӯзишӣ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons (as data-lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #1e40af;
+            --accent: #8b5cf6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --glass: rgba(255, 255, 255, 0.7);
+            --sidebar-width: 280px;
+            --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+
+        .dark {
+            --glass: rgba(15, 23, 42, 0.8);
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.3s ease;
+        }
+
+        /* Glassmorphism utility */
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        .dark .glass-panel {
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Bayon brand logo rendered as inline SVG so the single-file project has no external assets. */
+        .bayon-logo {
+            display: block;
+            color: #303030;
+        }
+
+        .dark .bayon-logo {
+            color: #f8fafc;
+        }
+
+        .bayon-logo-inverted {
+            color: #f8fafc;
+        }
+
+        .bayon-logo-mark-bg {
+            fill: #00843d;
+        }
+
+        .bayon-logo-arrow {
+            fill: #ffffff;
+        }
+
+        .bayon-logo-word,
+        .bayon-logo-subtitle {
+            fill: currentColor;
+        }
+
+        .bayon-logo-loader {
+            width: 220px;
+            height: auto;
+        }
+
+        .bayon-logo-login {
+            width: 260px;
+            max-width: 82%;
+            height: auto;
+            margin: 0 auto;
+        }
+
+        .bayon-logo-sidebar {
+            width: 174px;
+            height: auto;
+        }
+
+        .bayon-logo-mark-only {
+            display: none;
+            width: 38px;
+            height: 38px;
+        }
+
+        #sidebar.collapsed .bayon-logo-full {
+            display: none;
+        }
+
+        #sidebar.collapsed .bayon-logo-mark-only {
+            display: block;
+        }
+
+        #sidebar.collapsed .sidebar-brand-row {
+            padding: 1rem 0.75rem;
+            flex-direction: column;
+            gap: 0.75rem;
+            justify-content: center;
+        }
+
+        /* Sidebar Styling */
+        #sidebar {
+            width: var(--sidebar-width);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #sidebar.collapsed {
+            width: 80px;
+        }
+
+        #sidebar.collapsed .nav-text {
+            display: none;
+        }
+
+        #sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding-left: 0;
+        }
+
+        .nav-item {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+        }
+
+        .nav-item.active {
+            background: rgba(59, 130, 246, 0.1);
+            border-left-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade {
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        /* Loading Overlay */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: white;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .dark #loader { background: #0f172a; }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Student Table Customizations */
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .paid { background: #dcfce7; color: #166534; }
+        .unpaid { background: #fee2e2; color: #991b1b; }
+        .partial { background: #fef9c3; color: #854d0e; }
+
+        /* Print Optimization */
+        @media print {
+            #sidebar, #header, .no-print { display: none !important; }
+            main { margin-left: 0 !important; padding: 0 !important; }
+            .print-only { display: block !important; }
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 1024px) {
+            #sidebar {
+                position: fixed;
+                left: -280px;
+                z-index: 50;
+            }
+            #sidebar.open {
+                left: 0;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 dark:text-slate-200">
+
+    <!-- Loading Screen -->
+    <div id="loader">
+        <div class="flex flex-col items-center">
+            <div class="spinner mb-4"></div>
+            <svg class="bayon-logo bayon-logo-loader animate-pulse" viewBox="0 0 640 180" role="img" aria-label="Bayon маркази омӯзишӣ">
+                <rect class="bayon-logo-mark-bg" x="8" y="18" width="146" height="146" rx="0"></rect>
+                <path class="bayon-logo-arrow" d="M50 112.5L101.5 61H55.5V41H129V114.5H109V75L64.2 126L50 112.5Z"></path>
+                <path class="bayon-logo-arrow" d="M48 38H128V58H68V78H48V38Z"></path>
+                <text class="bayon-logo-word" x="182" y="84" font-size="76" font-weight="900" font-family="Inter, Arial, sans-serif" letter-spacing="-5">bayon</text>
+                <text class="bayon-logo-subtitle" x="182" y="145" font-size="43" font-weight="800" font-family="Inter, Arial, sans-serif" letter-spacing="-2">маркази омӯзишӣ</text>
+            </svg>
+            <p class="text-sm text-slate-500 mt-2">Initializing Enterprise Modules...</p>
+        </div>
+    </div>
+
+    <!-- Login Overlay (Faked for Security Demo) -->
+    <div id="auth-wall" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
+        <div class="max-w-md w-full glass-panel p-8 rounded-3xl animate-fade">
+            <div class="text-center mb-8">
+                <svg class="bayon-logo bayon-logo-login bayon-logo-inverted mb-5" viewBox="0 0 640 180" role="img" aria-label="Bayon маркази омӯзишӣ">
+                    <rect class="bayon-logo-mark-bg" x="8" y="18" width="146" height="146" rx="0"></rect>
+                    <path class="bayon-logo-arrow" d="M50 112.5L101.5 61H55.5V41H129V114.5H109V75L64.2 126L50 112.5Z"></path>
+                    <path class="bayon-logo-arrow" d="M48 38H128V58H68V78H48V38Z"></path>
+                    <text class="bayon-logo-word" x="182" y="84" font-size="76" font-weight="900" font-family="Inter, Arial, sans-serif" letter-spacing="-5">bayon</text>
+                    <text class="bayon-logo-subtitle" x="182" y="145" font-size="43" font-weight="800" font-family="Inter, Arial, sans-serif" letter-spacing="-2">маркази омӯзишӣ</text>
+                </svg>
+                <h1 class="text-3xl font-bold text-white mb-2">Admin Portal</h1>
+                <p class="text-slate-400">Access Restricted to Authorized Personnel</p>
+            </div>
+            <form id="login-form" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Username</label>
+                    <input type="text" id="username" class="w-full px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-white transition-all" value="admin">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Password</label>
+                    <input type="password" id="password" class="w-full px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-white transition-all" value="admin123">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-blue-600/30 transform active:scale-95">
+                    Authorize Access
+                </button>
+            </form>
+            <div class="mt-8 pt-6 border-t border-slate-700/50 text-center">
+                <p class="text-xs text-slate-500 uppercase tracking-widest font-semibold">Security System v4.0.12</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Layout (Initially Hidden) -->
+    <div id="app-content" class="hidden flex h-screen overflow-hidden">
+        
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="glass-panel flex flex-col h-screen border-r border-slate-200 dark:border-slate-800 z-40 bg-white/80 dark:bg-slate-900/80">
+            <div class="sidebar-brand-row p-6 flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3 overflow-hidden">
+                    <svg class="bayon-logo bayon-logo-sidebar bayon-logo-full shrink-0" viewBox="0 0 640 180" role="img" aria-label="Bayon маркази омӯзишӣ">
+                        <rect class="bayon-logo-mark-bg" x="8" y="18" width="146" height="146" rx="0"></rect>
+                        <path class="bayon-logo-arrow" d="M50 112.5L101.5 61H55.5V41H129V114.5H109V75L64.2 126L50 112.5Z"></path>
+                        <path class="bayon-logo-arrow" d="M48 38H128V58H68V78H48V38Z"></path>
+                        <text class="bayon-logo-word" x="182" y="84" font-size="76" font-weight="900" font-family="Inter, Arial, sans-serif" letter-spacing="-5">bayon</text>
+                        <text class="bayon-logo-subtitle" x="182" y="145" font-size="43" font-weight="800" font-family="Inter, Arial, sans-serif" letter-spacing="-2">маркази омӯзишӣ</text>
+                    </svg>
+                    <svg class="bayon-logo-mark-only shrink-0" viewBox="0 0 160 160" role="img" aria-label="Bayon">
+                        <rect class="bayon-logo-mark-bg" x="0" y="0" width="160" height="160" rx="0"></rect>
+                        <path class="bayon-logo-arrow" d="M46 100L95 51H53V31H126V104H106V67L60 114L46 100Z"></path>
+                        <path class="bayon-logo-arrow" d="M43 29H123V49H63V69H43V29Z"></path>
+                    </svg>
+                </div>
+                <button onclick="toggleSidebar()" class="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors lg:flex hidden">
+                    <i data-lucide="chevron-left" id="sidebar-toggle-icon"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-4 pb-10 space-y-6 custom-scrollbar">
+                
+                <!-- General Section -->
+                <div>
+                    <p class="text-[10px] uppercase font-bold text-slate-400 mb-4 px-2 tracking-widest nav-text">Core Panels</p>
+                    <div class="space-y-1">
+                        <div onclick="showView('dashboard')" class="nav-item active flex items-center gap-4 py-3 px-3 rounded-xl" id="nav-dashboard">
+                            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                            <span class="nav-text font-medium">Dashboard</span>
+                        </div>
+                        <div onclick="showView('analytics')" class="nav-item flex items-center gap-4 py-3 px-3 rounded-xl" id="nav-analytics">
+                            <i data-lucide="trending-up" class="w-5 h-5"></i>
+                            <span class="nav-text font-medium">Analytics & Revenue</span>
+                        </div>
+                        <div onclick="showView('attendance')" class="nav-item flex items-center gap-4 py-3 px-3 rounded-xl" id="nav-attendance">
+                            <i data-lucide="user-check" class="w-5 h-5"></i>
+                            <span class="nav-text font-medium">Attendance</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Languages Section -->
+                <div>
+                    <p class="text-[10px] uppercase font-bold text-slate-400 mb-4 px-2 tracking-widest nav-text">Languages</p>
+                    <div class="space-y-1">
+                        <div class="group">
+                            <div onclick="toggleSubmenu('english-sub')" class="nav-item flex items-center justify-between py-3 px-3 rounded-xl">
+                                <div class="flex items-center gap-4">
+                                    <i data-lucide="languages" class="w-5 h-5 text-blue-500"></i>
+                                    <span class="nav-text font-medium">English</span>
+                                </div>
+                                <i data-lucide="chevron-down" class="w-4 h-4 nav-text"></i>
+                            </div>
+                            <div id="english-sub" class="hidden pl-9 space-y-1 mt-1">
+                                <button onclick="showStudents('English', 'Premium')" class="block w-full text-left py-2 px-3 text-sm hover:text-blue-500 transition-colors">Premium (A)</button>
+                                <button onclick="showStudents('English', 'Standard')" class="block w-full text-left py-2 px-3 text-sm hover:text-blue-500 transition-colors">Standard (B)</button>
+                            </div>
+                        </div>
+
+                        <div class="group">
+                            <div onclick="toggleSubmenu('russian-sub')" class="nav-item flex items-center justify-between py-3 px-3 rounded-xl">
+                                <div class="flex items-center gap-4">
+                                    <i data-lucide="languages" class="w-5 h-5 text-red-500"></i>
+                                    <span class="nav-text font-medium">Russian</span>
+                                </div>
+                                <i data-lucide="chevron-down" class="w-4 h-4 nav-text"></i>
+                            </div>
+                            <div id="russian-sub" class="hidden pl-9 space-y-1 mt-1">
+                                <button onclick="showStudents('Russian', 'Premium')" class="block w-full text-left py-2 px-3 text-sm hover:text-blue-500 transition-colors">Premium (A)</button>
+                                <button onclick="showStudents('Russian', 'Standard')" class="block w-full text-left py-2 px-3 text-sm hover:text-blue-500 transition-colors">Standard (B)</button>
+                            </div>
+                        </div>
+
+                        <div class="group">
+                            <div onclick="toggleSubmenu('chinese-sub')" class="nav-item flex items-center justify-between py-3 px-3 rounded-xl">
+                                <div class="flex items-center gap-4">
+                                    <i data-lucide="languages" class="w-5 h-5 text-yellow-500"></i>
+                                    <span class="nav-text font-medium">Chinese</span>
+                                </div>
+                                <i data-lucide="chevron-down" class="w-4 h-4 nav-text"></i>
+                            </div>
+                            <div id="chinese-sub" class="hidden pl-9 space-y-1 mt-1">
+                                <button onclick="showStudents('Chinese', 'Premium')" class="block w-full text-left py-2 px-3 text-sm hover:text-blue-500 transition-colors">Premium (A)</button>
+                                <button onclick="showStudents('Chinese', 'Standard')" class="block w-full text-left py-2 px-3 text-sm hover:text-blue-500 transition-colors">Standard (B)</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Exams Section -->
+                <div>
+                    <p class="text-[10px] uppercase font-bold text-slate-400 mb-4 px-2 tracking-widest nav-text">Special Certs</p>
+                    <div class="space-y-1">
+                        <div onclick="showStudents('IELTS', 'Special')" class="nav-item flex items-center gap-4 py-3 px-3 rounded-xl">
+                            <i data-lucide="award" class="w-5 h-5 text-purple-500"></i>
+                            <span class="nav-text font-medium">IELTS Academy</span>
+                        </div>
+                        <div onclick="showStudents('TOEFL', 'Special')" class="nav-item flex items-center gap-4 py-3 px-3 rounded-xl">
+                            <i data-lucide="book-open" class="w-5 h-5 text-indigo-500"></i>
+                            <span class="nav-text font-medium">TOEFL Hub</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Tools -->
+                <div>
+                    <p class="text-[10px] uppercase font-bold text-slate-400 mb-4 px-2 tracking-widest nav-text">System</p>
+                    <div class="space-y-1">
+                        <div onclick="showView('settings')" class="nav-item flex items-center gap-4 py-3 px-3 rounded-xl">
+                            <i data-lucide="settings" class="w-5 h-5"></i>
+                            <span class="nav-text font-medium">Settings</span>
+                        </div>
+                        <div onclick="showView('backup')" class="nav-item flex items-center gap-4 py-3 px-3 rounded-xl text-orange-500">
+                            <i data-lucide="database" class="w-5 h-5"></i>
+                            <span class="nav-text font-medium">Backup Manager</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+                <button onclick="logout()" class="w-full flex items-center gap-4 py-3 px-3 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/10 text-red-500 transition-all font-semibold">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                    <span class="nav-text">Sign Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+            
+            <!-- Header Panel -->
+            <header class="h-20 glass-panel flex items-center justify-between px-8 border-b border-slate-200 dark:border-slate-800 shrink-0 z-30">
+                <div class="flex items-center gap-4">
+                    <button onclick="mobileSidebarToggle()" class="lg:hidden p-2 hover:bg-slate-100 rounded-lg">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <div>
+                        <h2 id="page-title" class="text-xl font-bold">Center Dashboard</h2>
+                        <p class="text-xs text-slate-400 font-medium">Welcome back, Admin</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-6">
+                    <div class="hidden md:flex items-center relative group">
+                        <i data-lucide="search" class="absolute left-3 w-4 h-4 text-slate-400"></i>
+                        <input type="text" id="global-search" placeholder="Quick find students..." class="pl-10 pr-4 py-2 bg-slate-100 dark:bg-slate-800 border-none rounded-full w-64 text-sm focus:ring-2 focus:ring-blue-500 transition-all">
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <button onclick="toggleDarkMode()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors relative">
+                            <i data-lucide="moon" id="dark-icon" class="w-5 h-5"></i>
+                            <i data-lucide="sun" id="light-icon" class="w-5 h-5 hidden"></i>
+                        </button>
+                        <button class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors relative">
+                            <i data-lucide="bell" class="w-5 h-5"></i>
+                            <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                        </button>
+                        <div class="h-10 w-10 rounded-full bg-gradient-to-tr from-blue-500 to-accent p-[2px]">
+                            <img src="https://ui-avatars.com/api/?name=Admin&background=random" class="h-full w-full rounded-full border-2 border-white dark:border-slate-900 object-cover" alt="Profile">
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable Page Content -->
+            <div id="view-container" class="flex-1 overflow-y-auto p-8 bg-slate-50/50 dark:bg-slate-950/20 custom-scrollbar relative">
+                
+                <!-- Dashboard View -->
+                <section id="view-dashboard" class="view space-y-8 animate-fade">
+                    <!-- Stat Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="glass-panel p-6 rounded-3xl group hover:shadow-2xl hover:shadow-blue-500/10 transition-all border-b-4 border-b-blue-500">
+                            <div class="flex justify-between items-start mb-4">
+                                <div class="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-2xl text-blue-600">
+                                    <i data-lucide="users" class="w-6 h-6"></i>
+                                </div>
+                                <span class="text-xs font-bold text-success">+12% vs LY</span>
+                            </div>
+                            <h3 class="text-slate-500 text-sm font-semibold uppercase tracking-wider">Total Active Students</h3>
+                            <p class="text-3xl font-bold mt-1 counter" data-target="1240" id="stat-total-students">0</p>
+                        </div>
+
+                        <div class="glass-panel p-6 rounded-3xl group hover:shadow-2xl hover:shadow-emerald-500/10 transition-all border-b-4 border-b-emerald-500">
+                            <div class="flex justify-between items-start mb-4">
+                                <div class="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-2xl text-emerald-600">
+                                    <i data-lucide="banknote" class="w-6 h-6"></i>
+                                </div>
+                                <span class="text-xs font-bold text-success">Updated</span>
+                            </div>
+                            <h3 class="text-slate-500 text-sm font-semibold uppercase tracking-wider">Monthly Revenue</h3>
+                            <p class="text-3xl font-bold mt-1" id="stat-monthly-revenue">0 TJS</p>
+                        </div>
+
+                        <div class="glass-panel p-6 rounded-3xl group hover:shadow-2xl hover:shadow-amber-500/10 transition-all border-b-4 border-b-amber-500">
+                            <div class="flex justify-between items-start mb-4">
+                                <div class="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-2xl text-amber-600">
+                                    <i data-lucide="clock" class="w-6 h-6"></i>
+                                </div>
+                                <span class="text-xs font-bold text-danger">4 Due Today</span>
+                            </div>
+                            <h3 class="text-slate-500 text-sm font-semibold uppercase tracking-wider">Active Batches</h3>
+                            <p class="text-3xl font-bold mt-1" id="stat-active-batches">42</p>
+                        </div>
+
+                        <div class="glass-panel p-6 rounded-3xl group hover:shadow-2xl hover:shadow-purple-500/10 transition-all border-b-4 border-b-purple-500">
+                            <div class="flex justify-between items-start mb-4">
+                                <div class="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-2xl text-purple-600">
+                                    <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                                </div>
+                                <span class="text-xs font-bold text-success">98% Pass Rate</span>
+                            </div>
+                            <h3 class="text-slate-500 text-sm font-semibold uppercase tracking-wider">Certification Success</h3>
+                            <p class="text-3xl font-bold mt-1">98.2%</p>
+                        </div>
+                    </div>
+
+                    <!-- Charts Area -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 glass-panel p-8 rounded-3xl">
+                            <div class="flex justify-between items-center mb-6">
+                                <div>
+                                    <h3 class="text-lg font-bold">Language Performance Distribution</h3>
+                                    <p class="text-sm text-slate-400">Enrollment growth across tracks</p>
+                                </div>
+                                <select class="bg-slate-100 dark:bg-slate-800 border-none rounded-lg text-xs font-bold px-3 py-2 outline-none">
+                                    <option>Last 6 Months</option>
+                                    <option>Last Year</option>
+                                </select>
+                            </div>
+                            <div class="h-[350px]">
+                                <canvas id="performanceChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel p-8 rounded-3xl flex flex-col">
+                            <h3 class="text-lg font-bold mb-6">Revenue Mix (TJS)</h3>
+                            <div class="flex-1 flex items-center justify-center min-h-[250px]">
+                                <canvas id="revenuePieChart"></canvas>
+                            </div>
+                            <div class="mt-6 space-y-3">
+                                <div class="flex justify-between items-center text-sm">
+                                    <span class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-blue-500"></div> English Track</span>
+                                    <span class="font-bold" id="legend-en">--</span>
+                                </div>
+                                <div class="flex justify-between items-center text-sm">
+                                    <span class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-red-500"></div> Russian Track</span>
+                                    <span class="font-bold" id="legend-ru">--</span>
+                                </div>
+                                <div class="flex justify-between items-center text-sm">
+                                    <span class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-yellow-500"></div> Chinese Track</span>
+                                    <span class="font-bold" id="legend-zh">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Students / Actions -->
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                        <div class="glass-panel rounded-3xl overflow-hidden">
+                            <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white/40 dark:bg-slate-900/40">
+                                <h3 class="font-bold">Newest Admissions</h3>
+                                <button class="text-blue-500 text-sm font-semibold hover:underline">View All</button>
+                            </div>
+                            <div class="divide-y divide-slate-100 dark:divide-slate-800" id="recent-students-list">
+                                <!-- Dynamic Content -->
+                            </div>
+                        </div>
+
+                        <div class="glass-panel rounded-3xl overflow-hidden">
+                            <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white/40 dark:bg-slate-900/40">
+                                <h3 class="font-bold">Group Capacities</h3>
+                                <span class="bg-blue-100 text-blue-600 px-2 py-1 rounded-md text-[10px] font-bold">LIVE UPDATE</span>
+                            </div>
+                            <div class="p-6 space-y-6" id="group-capacity-list">
+                                <!-- Dynamic Progress Bars -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Students Management View -->
+                <section id="view-students" class="view hidden space-y-6 animate-fade">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-3xl font-bold flex items-center gap-3">
+                                <span id="student-view-title">English Students</span>
+                                <span id="student-view-type" class="text-sm bg-blue-100 text-blue-600 px-3 py-1 rounded-full uppercase tracking-tighter">Premium (A)</span>
+                            </h2>
+                            <p class="text-slate-400 mt-1">Manage enrollments, billing, and progression</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button onclick="exportTable('students-table-el')" class="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all">
+                                <i data-lucide="download" class="w-4 h-4"></i> Export Excel
+                            </button>
+                            <button onclick="printCurrentTable()" class="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all">
+                                <i data-lucide="printer" class="w-4 h-4"></i> Print List
+                            </button>
+                            <button onclick="openAddStudentModal()" class="flex items-center gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20 transition-all">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Add Student
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Table Controls -->
+                    <div class="flex flex-wrap gap-4 items-center bg-white/50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                        <div class="flex-1 relative min-w-[200px]">
+                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+                            <input type="text" id="table-search" onkeyup="filterTable()" placeholder="Filter by name, phone or ID..." class="w-full pl-10 pr-4 py-2 bg-transparent outline-none text-sm">
+                        </div>
+                        <select id="filter-status" onchange="filterTable()" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm outline-none">
+                            <option value="all">All Statuses</option>
+                            <option value="Paid">Paid</option>
+                            <option value="Unpaid">Unpaid</option>
+                            <option value="Partial">Partial</option>
+                        </select>
+                        <select id="filter-gender" onchange="filterTable()" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm outline-none">
+                            <option value="all">All Genders</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+
+                    <!-- Main Table -->
+                    <div class="glass-panel rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left" id="students-table-el">
+                                <thead class="bg-slate-50 dark:bg-slate-900 text-slate-500 text-[11px] uppercase tracking-wider font-bold">
+                                    <tr>
+                                        <th class="px-6 py-4">Student Profile</th>
+                                        <th class="px-6 py-4">Course Info</th>
+                                        <th class="px-6 py-4">Enrollment</th>
+                                        <th class="px-6 py-4 text-center">Payment Status</th>
+                                        <th class="px-6 py-4">Balance</th>
+                                        <th class="px-6 py-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="students-list-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="no-results" class="hidden p-20 text-center">
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="search-x" class="w-16 h-16 text-slate-300 mb-4"></i>
+                                <h4 class="text-xl font-bold">No students found</h4>
+                                <p class="text-slate-400">Try adjusting your filters or search terms</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Analytics Detailed View -->
+                <section id="view-analytics" class="view hidden space-y-8 animate-fade">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-3xl font-bold">Financial Intelligence</h2>
+                        <div class="flex gap-2">
+                             <button onclick="generateFinancialReport()" class="bg-blue-600 text-white px-6 py-2 rounded-xl font-bold flex items-center gap-2">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Generate PDF Report
+                             </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <div class="glass-panel p-6 rounded-2xl bg-gradient-to-br from-blue-500/10 to-transparent">
+                            <p class="text-xs font-bold text-slate-500 mb-1">ENGLISH REVENUE</p>
+                            <h4 class="text-2xl font-black" id="rev-en">0</h4>
+                        </div>
+                        <div class="glass-panel p-6 rounded-2xl bg-gradient-to-br from-red-500/10 to-transparent">
+                            <p class="text-xs font-bold text-slate-500 mb-1">RUSSIAN REVENUE</p>
+                            <h4 class="text-2xl font-black" id="rev-ru">0</h4>
+                        </div>
+                        <div class="glass-panel p-6 rounded-2xl bg-gradient-to-br from-yellow-500/10 to-transparent">
+                            <p class="text-xs font-bold text-slate-500 mb-1">CHINESE REVENUE</p>
+                            <h4 class="text-2xl font-black" id="rev-zh">0</h4>
+                        </div>
+                        <div class="glass-panel p-6 rounded-2xl bg-gradient-to-br from-purple-500/10 to-transparent">
+                            <p class="text-xs font-bold text-slate-500 mb-1">IELTS REVENUE</p>
+                            <h4 class="text-2xl font-black" id="rev-ielts">0</h4>
+                        </div>
+                        <div class="glass-panel p-6 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-transparent">
+                            <p class="text-xs font-bold text-slate-500 mb-1">TOEFL REVENUE</p>
+                            <h4 class="text-2xl font-black" id="rev-toefl">0</h4>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="glass-panel p-8 rounded-3xl">
+                            <h3 class="font-bold mb-6">Group A vs Group B Yield</h3>
+                            <div class="h-[300px]">
+                                <canvas id="yieldChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="glass-panel p-8 rounded-3xl">
+                            <h3 class="font-bold mb-6">Monthly Growth Index</h3>
+                            <div class="h-[300px]">
+                                <canvas id="growthChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel rounded-3xl p-8">
+                        <h3 class="font-bold mb-6">Course Profitability Matrix</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead class="text-[10px] text-slate-400 font-bold uppercase">
+                                    <tr>
+                                        <th class="pb-4">Category</th>
+                                        <th class="pb-4">Premium (A)</th>
+                                        <th class="pb-4">Standard (B)</th>
+                                        <th class="pb-4">Total Margin</th>
+                                        <th class="pb-4">Performance</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="profitability-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                                    <!-- Dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Settings View -->
+                <section id="view-settings" class="view hidden space-y-8 animate-fade">
+                    <h2 class="text-3xl font-bold">System Configuration</h2>
+                    <div class="max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="glass-panel p-8 rounded-3xl">
+                            <h3 class="font-bold mb-6 flex items-center gap-2"><i data-lucide="dollar-sign"></i> Pricing Strategy</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Standard Course Fee (TJS)</label>
+                                    <input type="number" id="cfg-standard-price" class="w-full p-3 bg-white dark:bg-slate-800 border rounded-xl" value="300">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Premium Course Fee (TJS)</label>
+                                    <input type="number" id="cfg-premium-price" class="w-full p-3 bg-white dark:bg-slate-800 border rounded-xl" value="450">
+                                </div>
+                                <button onclick="saveSettings()" class="w-full py-3 bg-blue-600 text-white rounded-xl font-bold">Update Prices</button>
+                            </div>
+                        </div>
+                        <div class="glass-panel p-8 rounded-3xl">
+                            <h3 class="font-bold mb-6 flex items-center gap-2"><i data-lucide="shield"></i> Security & Access</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Admin Password</label>
+                                    <input type="password" id="cfg-admin-pass" class="w-full p-3 bg-white dark:bg-slate-800 border rounded-xl" value="admin123">
+                                </div>
+                                <div class="flex items-center gap-3 py-2">
+                                    <input type="checkbox" id="cfg-autologout" checked class="w-5 h-5 rounded border-slate-300">
+                                    <label class="text-sm font-medium">Session auto-lock (15 min)</label>
+                                </div>
+                                <button onclick="saveSettings()" class="w-full py-3 bg-slate-800 text-white rounded-xl font-bold">Update Security</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Student Modal (Add/Edit) -->
+    <div id="student-modal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeStudentModal()"></div>
+        <div class="glass-panel w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] relative z-10 animate-fade shadow-2xl">
+            <div class="sticky top-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                <div>
+                    <h3 id="modal-title" class="text-2xl font-bold">Enroll New Student</h3>
+                    <p class="text-sm text-slate-400">Fill in the required institutional data</p>
+                </div>
+                <button onclick="closeStudentModal()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <form id="student-form" class="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <input type="hidden" id="edit-id">
+                
+                <div class="space-y-4">
+                    <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Personal Identification</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">FIRST NAME</label>
+                            <input type="text" id="stu-fname" required class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">LAST NAME</label>
+                            <input type="text" id="stu-lname" required class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">PHONE NUMBER</label>
+                            <input type="tel" id="stu-phone" placeholder="+992 000-00-00" required class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">GENDER</label>
+                            <select id="stu-gender" class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                                <option>Male</option>
+                                <option>Female</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">AGE</label>
+                            <input type="number" id="stu-age" min="5" max="100" class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">LEVEL</label>
+                            <select id="stu-level" class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                                <option>Beginner (A1)</option>
+                                <option>Elementary (A2)</option>
+                                <option>Intermediate (B1)</option>
+                                <option>Upper-Int (B2)</option>
+                                <option>Advanced (C1)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <p class="text-[10px] font-bold text-purple-500 uppercase tracking-widest">Academic Placement</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">LANGUAGE</label>
+                            <select id="stu-lang" onchange="syncCourseType()" class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                                <option value="English">English</option>
+                                <option value="Russian">Russian</option>
+                                <option value="Chinese">Chinese</option>
+                                <option value="IELTS">IELTS Academy</option>
+                                <option value="TOEFL">TOEFL Hub</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">COURSE TYPE</label>
+                            <select id="stu-type" class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                                <option value="Premium">Premium (A)</option>
+                                <option value="Standard">Standard (B)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">PAYMENT STATUS</label>
+                        <select id="stu-payment" class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                            <option value="Paid">Full Payment</option>
+                            <option value="Partial">Partial Deposit</option>
+                            <option value="Unpaid">Unpaid / Debt</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">INTERNAL COMMENTS</label>
+                        <textarea id="stu-note" rows="3" class="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none"></textarea>
+                    </div>
+                </div>
+
+                <div class="md:col-span-2 pt-6 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-4">
+                    <button type="button" onclick="closeStudentModal()" class="px-8 py-3 bg-slate-100 dark:bg-slate-800 font-bold rounded-xl">Cancel</button>
+                    <button type="submit" class="px-8 py-3 bg-blue-600 text-white font-bold rounded-xl shadow-lg shadow-blue-600/20 hover:scale-105 transition-all">Confirm Enrollment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification Toast Container -->
+    <div id="toast-container" class="fixed bottom-8 right-8 z-[200] space-y-4"></div>
+
+    <!-- JS Logic -->
+    <script>
+        /**
+         * Bayon CRM Engine v4.0
+         * Single-File Architecture
+         * Core Modules: Auth, State, UI, Analytics, Student Management
+         */
+
+        // --- GLOBAL STATE & CONFIG ---
+        let students = JSON.parse(localStorage.getItem('linguist_students')) || [];
+        let config = JSON.parse(localStorage.getItem('linguist_config')) || {
+            prices: { Standard: 300, Premium: 450, IELTS: 600, TOEFL: 600 },
+            password: 'admin123'
+        };
+
+        const LANGUAGES = ['English', 'Russian', 'Chinese', 'IELTS', 'TOEFL'];
+        let currentLangFilter = 'English';
+        let currentTypeFilter = 'Premium';
+        let currentView = 'dashboard';
+
+        // --- INITIALIZATION ---
+        window.onload = () => {
+            // Simulate assets loading
+            setTimeout(() => {
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => document.getElementById('loader').style.display = 'none', 500);
+            }, 1200);
+
+            lucide.createIcons();
+            initCharts();
+            updateStats();
+            
+            if(sessionStorage.getItem('authenticated')) {
+                document.getElementById('auth-wall').style.display = 'none';
+                document.getElementById('app-content').classList.remove('hidden');
+            }
+        };
+
+        // --- AUTHENTICATION MODULE ---
+        document.getElementById('login-form').onsubmit = (e) => {
+            e.preventDefault();
+            const pass = document.getElementById('password').value;
+            if(pass === config.password) {
+                sessionStorage.setItem('authenticated', 'true');
+                document.getElementById('auth-wall').classList.add('animate-fade-out');
+                setTimeout(() => {
+                    document.getElementById('auth-wall').style.display = 'none';
+                    document.getElementById('app-content').classList.remove('hidden');
+                    showToast('Access Granted. Welcome, Admin.', 'success');
+                }, 300);
+            } else {
+                showToast('Invalid credentials. Access Denied.', 'danger');
+            }
+        };
+
+        function logout() {
+            sessionStorage.removeItem('authenticated');
+            location.reload();
+        }
+
+        // --- UI NAVIGATION CONTROLS ---
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            const icon = document.getElementById('sidebar-toggle-icon');
+            sb.classList.toggle('collapsed');
+            icon.style.transform = sb.classList.contains('collapsed') ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        function mobileSidebarToggle() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        function toggleSubmenu(id) {
+            const el = document.getElementById(id);
+            el.classList.toggle('hidden');
+        }
+
+        function showView(viewName) {
+            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+            document.querySelectorAll('.nav-item').forEach(v => v.classList.remove('active'));
+            
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            document.getElementById(`nav-${viewName}`)?.classList.add('active');
+            
+            currentView = viewName;
+            
+            // View-specific logic
+            if(viewName === 'dashboard') {
+                updateStats();
+                refreshDashboardLists();
+            } else if(viewName === 'analytics') {
+                renderAnalyticsData();
+            }
+            
+            document.getElementById('page-title').textContent = viewName.charAt(0).toUpperCase() + viewName.slice(1);
+            lucide.createIcons();
+        }
+
+        function showStudents(lang, type) {
+            currentLangFilter = lang;
+            currentTypeFilter = type;
+            
+            showView('students');
+            
+            document.getElementById('student-view-title').textContent = `${lang} Students`;
+            document.getElementById('student-view-type').textContent = `${type} (Group ${type === 'Premium' ? 'A' : (type === 'Special' ? 'S' : 'B')})`;
+            
+            renderStudentsTable();
+        }
+
+        // --- THEME ENGINE ---
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            document.getElementById('dark-icon').classList.toggle('hidden');
+            document.getElementById('light-icon').classList.toggle('hidden');
+        }
+
+        // --- DATA MANAGEMENT (CRUD) ---
+        function openAddStudentModal() {
+            document.getElementById('student-form').reset();
+            document.getElementById('edit-id').value = '';
+            document.getElementById('modal-title').textContent = 'Enroll New Student';
+            
+            // Pre-fill current context
+            document.getElementById('stu-lang').value = currentLangFilter;
+            syncCourseType();
+            
+            document.getElementById('student-modal').classList.remove('hidden');
+        }
+
+        function closeStudentModal() {
+            document.getElementById('student-modal').classList.add('hidden');
+        }
+
+        function syncCourseType() {
+            const lang = document.getElementById('stu-lang').value;
+            const typeSel = document.getElementById('stu-type');
+            if(lang === 'IELTS' || lang === 'TOEFL') {
+                typeSel.innerHTML = '<option value="Special">Specialized Track</option>';
+            } else {
+                typeSel.innerHTML = '<option value="Premium">Premium (A)</option><option value="Standard">Standard (B)</option>';
+            }
+        }
+
+        document.getElementById('student-form').onsubmit = (e) => {
+            e.preventDefault();
+            
+            const editId = document.getElementById('edit-id').value;
+            const studentData = {
+                id: editId || 'STU-' + Math.floor(100000 + Math.random() * 900000),
+                fname: document.getElementById('stu-fname').value,
+                lname: document.getElementById('stu-lname').value,
+                phone: document.getElementById('stu-phone').value,
+                gender: document.getElementById('stu-gender').value,
+                age: document.getElementById('stu-age').value,
+                level: document.getElementById('stu-level').value,
+                lang: document.getElementById('stu-lang').value,
+                type: document.getElementById('stu-type').value,
+                payment: document.getElementById('stu-payment').value,
+                note: document.getElementById('stu-note').value,
+                joined: editId ? (students.find(s => s.id === editId).joined) : new Date().toLocaleDateString(),
+                revenue: calculatePrice(document.getElementById('stu-lang').value, document.getElementById('stu-type').value)
+            };
+
+            if(editId) {
+                const index = students.findIndex(s => s.id === editId);
+                students[index] = studentData;
+                showToast('Student profile updated successfully');
+            } else {
+                students.unshift(studentData);
+                showToast('New student enrolled successfully', 'success');
+            }
+
+            saveData();
+            closeStudentModal();
+            if(currentView === 'students') renderStudentsTable();
+            if(currentView === 'dashboard') refreshDashboardLists();
+        };
+
+        function deleteStudent(id) {
+            if(confirm('Are you sure you want to permanently delete this student record?')) {
+                students = students.filter(s => s.id !== id);
+                saveData();
+                renderStudentsTable();
+                showToast('Record deleted');
+            }
+        }
+
+        function editStudent(id) {
+            const s = students.find(x => x.id === id);
+            if(!s) return;
+
+            document.getElementById('edit-id').value = s.id;
+            document.getElementById('stu-fname').value = s.fname;
+            document.getElementById('stu-lname').value = s.lname;
+            document.getElementById('stu-phone').value = s.phone;
+            document.getElementById('stu-gender').value = s.gender;
+            document.getElementById('stu-age').value = s.age;
+            document.getElementById('stu-level').value = s.level;
+            document.getElementById('stu-lang').value = s.lang;
+            syncCourseType();
+            document.getElementById('stu-type').value = s.type;
+            document.getElementById('stu-payment').value = s.payment;
+            document.getElementById('stu-note').value = s.note;
+
+            document.getElementById('modal-title').textContent = 'Modify Record: ' + s.id;
+            document.getElementById('student-modal').classList.remove('hidden');
+        }
+
+        // --- RENDER ENGINES ---
+        function renderStudentsTable() {
+            const body = document.getElementById('students-list-body');
+            const searchTerm = document.getElementById('table-search').value.toLowerCase();
+            const statusFilter = document.getElementById('filter-status').value;
+            const genderFilter = document.getElementById('filter-gender').value;
+
+            const filtered = students.filter(s => {
+                const matchesSearch = (s.fname + ' ' + s.lname + ' ' + s.phone + ' ' + s.id).toLowerCase().includes(searchTerm);
+                const matchesLang = s.lang === currentLangFilter;
+                const matchesType = s.type === currentTypeFilter;
+                const matchesStatus = statusFilter === 'all' || s.payment === statusFilter;
+                const matchesGender = genderFilter === 'all' || s.gender === genderFilter;
+                
+                return matchesSearch && matchesLang && matchesType && matchesStatus && matchesGender;
+            });
+
+            body.innerHTML = '';
+            
+            if(filtered.length === 0) {
+                document.getElementById('no-results').classList.remove('hidden');
+                return;
+            } else {
+                document.getElementById('no-results').classList.add('hidden');
+            }
+
+            filtered.forEach(s => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group';
+                row.innerHTML = `
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="h-10 w-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 font-bold">
+                                ${s.fname[0]}${s.lname[0]}
+                            </div>
+                            <div>
+                                <p class="font-bold">${s.fname} ${s.lname}</p>
+                                <p class="text-[10px] text-slate-400 font-bold">${s.id}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <p class="font-medium">${s.level}</p>
+                        <p class="text-xs text-slate-400">${s.gender}, ${s.age} years old</p>
+                    </td>
+                    <td class="px-6 py-4 text-xs font-medium">
+                        <div class="flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i> ${s.joined}</div>
+                        <div class="flex items-center gap-1 mt-1 text-slate-400"><i data-lucide="phone" class="w-3 h-3"></i> ${s.phone}</div>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="status-badge ${s.payment.toLowerCase()}">${s.payment}</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <p class="font-bold text-slate-700 dark:text-slate-300">${s.revenue} TJS</p>
+                        <div class="w-20 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1 overflow-hidden">
+                            <div class="h-full bg-blue-500" style="width: ${s.payment === 'Paid' ? '100%' : (s.payment === 'Partial' ? '50%' : '0%')}"></div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <div class="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="editStudent('${s.id}')" class="p-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-600 rounded-lg">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteStudent('${s.id}')" class="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 rounded-lg">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                body.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        // --- ANALYTICS ENGINE ---
+        let performanceChart, revenuePieChart, yieldChart, growthChart;
+
+        function initCharts() {
+            const ctx1 = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Enrollments',
+                        data: [65, 78, 90, 115, 108, 142],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            const ctx2 = document.getElementById('revenuePieChart').getContext('2d');
+            revenuePieChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['English', 'Russian', 'Chinese', 'IELTS/TOEFL'],
+                    datasets: [{
+                        data: [40, 30, 20, 10],
+                        backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#8b5cf6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { cutout: '75%', plugins: { legend: { display: false } } }
+            });
+        }
+
+        function updateStats() {
+            const totalStudents = students.length;
+            const totalRevenue = students.reduce((sum, s) => sum + (s.payment !== 'Unpaid' ? s.revenue : 0), 0);
+            
+            document.getElementById('stat-total-students').textContent = totalStudents;
+            document.getElementById('stat-monthly-revenue').textContent = totalRevenue.toLocaleString() + ' TJS';
+            
+            // Language breakdown
+            const enRev = students.filter(s => s.lang === 'English' && s.payment !== 'Unpaid').reduce((sum, s) => sum + s.revenue, 0);
+            const ruRev = students.filter(s => s.lang === 'Russian' && s.payment !== 'Unpaid').reduce((sum, s) => sum + s.revenue, 0);
+            const zhRev = students.filter(s => s.lang === 'Chinese' && s.payment !== 'Unpaid').reduce((sum, s) => sum + s.revenue, 0);
+            
+            document.getElementById('legend-en').textContent = enRev.toLocaleString() + ' TJS';
+            document.getElementById('legend-ru').textContent = ruRev.toLocaleString() + ' TJS';
+            document.getElementById('legend-zh').textContent = zhRev.toLocaleString() + ' TJS';
+        }
+
+        function renderAnalyticsData() {
+            const enRev = students.filter(s => s.lang === 'English' && s.payment !== 'Unpaid').reduce((sum, s) => sum + s.revenue, 0);
+            const ruRev = students.filter(s => s.lang === 'Russian' && s.payment !== 'Unpaid').reduce((sum, s) => sum + s.revenue, 0);
+            const zhRev = students.filter(s => s.lang === 'Chinese' && s.payment !== 'Unpaid').reduce((sum, s) => sum + s.revenue, 0);
+            const ieltsRev = students.filter(s => s.lang === 'IELTS' && s.payment !== 'Unpaid').reduce((sum, s) => sum + s.revenue, 0);
+            const toeflRev = students.filter(s => s.lang === 'TOEFL' && s.payment !== 'Unpaid').reduce((sum, s) => sum + s.revenue, 0);
+
+            document.getElementById('rev-en').textContent = enRev.toLocaleString();
+            document.getElementById('rev-ru').textContent = ruRev.toLocaleString();
+            document.getElementById('rev-zh').textContent = zhRev.toLocaleString();
+            document.getElementById('rev-ielts').textContent = ieltsRev.toLocaleString();
+            document.getElementById('rev-toefl').textContent = toeflRev.toLocaleString();
+
+            // Yield Matrix
+            const matrixBody = document.getElementById('profitability-body');
+            matrixBody.innerHTML = LANGUAGES.map(lang => {
+                const prem = students.filter(s => s.lang === lang && s.type === 'Premium').length;
+                const std = students.filter(s => s.lang === lang && (s.type === 'Standard' || s.type === 'Special')).length;
+                const total = prem + std;
+                return `
+                    <tr class="text-sm">
+                        <td class="py-4 font-bold">${lang}</td>
+                        <td class="py-4">${prem} Students</td>
+                        <td class="py-4">${std} Students</td>
+                        <td class="py-4 font-bold text-blue-600">${(prem * 450 + std * 300).toLocaleString()} TJS</td>
+                        <td class="py-4">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-green-500">+${Math.floor(Math.random()*20)}%</span>
+                                <i data-lucide="trending-up" class="w-3 h-3 text-green-500"></i>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // --- UTILS ---
+        function calculatePrice(lang, type) {
+            if(lang === 'IELTS' || lang === 'TOEFL') return config.prices.IELTS;
+            return type === 'Premium' ? config.prices.Premium : config.prices.Standard;
+        }
+
+        function saveData() {
+            localStorage.setItem('linguist_students', JSON.stringify(students));
+        }
+
+        function showToast(msg, type = 'primary') {
+            const colors = { primary: 'bg-blue-600', success: 'bg-emerald-600', danger: 'bg-red-600' };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type]} text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade`;
+            toast.innerHTML = `<i data-lucide="info" class="w-5 h-5"></i> <span class="font-bold">${msg}</span>`;
+            document.getElementById('toast-container').appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        function filterTable() {
+            renderStudentsTable();
+        }
+
+        function refreshDashboardLists() {
+            const list = document.getElementById('recent-students-list');
+            list.innerHTML = students.slice(0, 5).map(s => `
+                <div class="p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-500">${s.fname[0]}</div>
+                        <div>
+                            <p class="text-sm font-bold">${s.fname} ${s.lname}</p>
+                            <p class="text-[10px] text-slate-400">${s.lang} - ${s.type}</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-slate-400">${s.joined}</span>
+                </div>
+            `).join('');
+        }
+
+        function printCurrentTable() {
+            window.print();
+        }
+
+        function saveSettings() {
+            config.prices.Standard = parseInt(document.getElementById('cfg-standard-price').value);
+            config.prices.Premium = parseInt(document.getElementById('cfg-premium-price').value);
+            config.password = document.getElementById('cfg-admin-pass').value;
+            localStorage.setItem('linguist_config', JSON.stringify(config));
+            showToast('Settings applied to system core', 'success');
+        }
+
+    </script>
+</body>
+</html>
